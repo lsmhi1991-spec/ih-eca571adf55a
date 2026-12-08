@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0C0A">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>IRON HEART — Know every second</title>
+<style>
+:root{--bg:#0B0C0A;--card:#14160F;--card2:#1C1F16;--line:#2A2E22;--lime:#D6FF3F;--text:#F3F5EC;--mute:#8E9484;--ahead:#3DDC84;--behind:#FF5A4D}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;overscroll-behavior:none}
+#app{max-width:480px;margin:0 auto;min-height:100%;padding:18px 16px calc(84px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+h1,h2,.big,.brand{font-weight:900;font-style:italic;letter-spacing:-.02em;text-transform:uppercase}
+.brand{color:var(--lime);font-size:20px}
+.eyebrow{font-size:11px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mute{color:var(--mute)} .lime{color:var(--lime)} .ahead{color:var(--ahead)} .behind{color:var(--behind)}
+.small{font-size:12.5px}
+.big{font-size:44px;line-height:1}
+.cta{display:block;width:100%;background:var(--lime);color:#0B0C0A;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;border-radius:14px;padding:16px;font-size:17px;margin-top:12px}
+.cta:active{transform:scale(.98)}
+.ghost{display:block;width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;margin-top:8px;font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#0B0C0A}
+input[type=range]{width:100%;accent-color:var(--lime);height:32px}
+.split{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.split:first-child{border-top:0}
+.split b{font-weight:800}
+.step{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;font-size:20px;font-weight:700}
+.stack{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:12px 0 8px;background:var(--card2)}
+.stack i{display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--c)}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(11,12,10,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav[hidden]{display:none}
+nav button{flex:1;max-width:120px;padding:14px 0 12px;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--mute)}
+nav button[aria-current=page]{color:var(--lime)}
+/* LIVE */
+.live{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;max-width:480px;margin:0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+.live .delta{font-size:clamp(64px,23vw,104px);font-weight:900;font-style:italic;line-height:.95;letter-spacing:-.03em}
+.live .state{font-weight:900;font-size:17px;letter-spacing:.06em}
+.bar{height:8px;border-radius:5px;background:var(--card2);overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--lime);width:0}
+.bar.over i{background:var(--behind)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font-size:22px;font-weight:900;font-style:italic}
+.tap{flex:1;min-height:110px;margin-top:12px;border-radius:22px;background:var(--lime);color:#0B0C0A;font-size:34px;font-weight:900;font-style:italic;text-transform:uppercase;line-height:1.05}
+.tap small{display:block;font-size:14px;font-style:normal;font-weight:700;margin-top:6px;opacity:.75}
+.tap:active{filter:brightness(.85)}
+.tap[disabled]{opacity:.5}
+.mini{display:flex;gap:8px;margin-top:8px}
+.mini button{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:700;color:var(--mute)}
+svg.track{width:100%;display:block;margin-top:8px}
+.live svg.track{max-height:22vh}
+/* ANALYSIS */
+.dbar{display:grid;grid-template-columns:92px 1fr 56px;gap:8px;align-items:center;font-size:12.5px;padding:4px 0}
+.dbar .t{position:relative;height:12px}
+.dbar .t::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.dbar .t i{position:absolute;top:0;height:12px;border-radius:3px}
+.dbar .v{text-align:right;font-weight:700}
+.badge{display:inline-block;background:var(--lime);color:#0B0C0A;font-weight:900;font-style:italic;font-size:12px;padding:3px 9px;border-radius:6px;letter-spacing:.04em}
+.badge.demo{background:var(--card2);color:var(--mute)}
+.guide{border-radius:14px;padding:10px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.guide b{font-size:24px;font-weight:900;font-style:italic;white-space:nowrap}
+.guide span{font-size:12.5px;font-weight:700;text-align:right}
+.guide.push{background:var(--lime);color:#0B0C0A}
+.guide.hold{background:var(--text);color:#0B0C0A}
+.guide.ease{background:#FF8A1F;color:#0B0C0A}
+.guide.off{border:1px dashed var(--line);color:var(--mute);font-size:12.5px}
+input[type=number]{width:110px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;font-weight:800;padding:10px;text-align:right}
+.note{border-left:3px solid var(--lime);padding:2px 0 2px 12px;margin-top:10px}</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav" aria-label="주 메뉴"></nav>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
