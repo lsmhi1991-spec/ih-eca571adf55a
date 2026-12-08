@@ -328,7 +328,7 @@ function tick() {
 
 let wake = null;
 const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch { /* 미지원 브라우저는 화면 꺼짐을 막지 못한다 */ } };
-document.addEventListener('visibilitychange', () => { if (S.session && document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (S.session && document.visibilityState === 'visible') { keepAwake(); remoteOn(); } });
 
 // ---------- 워치 리모컨 (시험 기능) ----------
 // 무음 음원을 재생해 두면 애플워치 '지금 재생 중'·이어폰 버튼 입력이 이 페이지로 들어온다: 재생/일시정지/다음 = 탭, 이전 = 되돌리기.
@@ -337,16 +337,21 @@ let remoteAudio = null, remoteTitle = '';
 function remoteOn() {
   if (!navigator.mediaSession) return;
   if (!remoteAudio) {
-    const n = 8000, b = new Uint8Array(44 + n).fill(128, 44), v = new DataView(b.buffer); // 1초짜리 무음 WAV
+    const n = 8000 * 30, b = new Uint8Array(44 + n).fill(128, 44), v = new DataView(b.buffer); // 30초 무음 WAV — 안드로이드 크롬은 5초 미만이면 워치·알림에 띄우지 않는다
     [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(([o, x]) => v.setUint32(o, x));
-    [[4, 36 + n], [16, 16], [24, n], [28, n], [40, n]].forEach(([o, x]) => v.setUint32(o, x, true));
+    [[4, 36 + n], [16, 16], [24, 8000], [28, 8000], [40, n]].forEach(([o, x]) => v.setUint32(o, x, true));
     [[20, 1], [22, 1], [32, 1], [34, 8]].forEach(([o, x]) => v.setUint16(o, x, true));
     remoteAudio = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' })));
     remoteAudio.loop = true;
-    for (const a of ['play', 'pause', 'nexttrack']) navigator.mediaSession.setActionHandler(a, () => { if (S.session) tap(); });
-    navigator.mediaSession.setActionHandler('previoustrack', () => { if (S.session?.splits.length) { S.session.splits.pop(); S.session.lastTap = 0; save(); tick(); } });
+    // 아이폰은 재생 전에 등록한 버튼을 버린다는 보고가 있어, 실제로 재생이 시작될 때마다 다시 등록한다
+    remoteAudio.addEventListener('playing', () => {
+      for (const a of ['play', 'pause', 'nexttrack']) navigator.mediaSession.setActionHandler(a, () => { if (S.session) tap(); });
+      navigator.mediaSession.setActionHandler('previoustrack', () => { if (S.session?.splits.length) { S.session.splits.pop(); S.session.lastTap = 0; save(); tick(); } remoteOn(); });
+      navigator.mediaSession.playbackState = 'playing'; remoteTitle = '';
+    });
   }
   remoteAudio.play().catch(() => {}); // 재생은 사용자 동작(시작·탭) 안에서만 허용된다
+  navigator.mediaSession.playbackState = 'playing'; // 일시정지로 남으면 아이폰이 수십 초 뒤 버튼을 거둬 간다
 }
 function remoteOff() { remoteAudio?.pause(); remoteTitle = ''; }
 
