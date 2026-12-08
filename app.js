@@ -256,6 +256,7 @@ function raceIdle() {
   <div class="card"><p>탭은 구간마다 두 번뿐입니다.</p>
     <p class="note small"><b>록스존 IN</b> — 런을 끝내고 IN 아치를 지날 때<br><b>록스존 OUT</b> — 스테이션을 끝내고 OUT 아치를 나갈 때</p>
     <p class="mute small" style="margin-top:10px">공식 계측 매트가 아치에 있어서, 같은 지점에서 누르면 공식 기록과 같은 기준으로 비교됩니다.</p>
+    <p class="mute small" style="margin-top:8px"><b>워치로 누르기(시험 기능)</b> — 레이스를 시작하면 애플워치 ‘지금 재생 중’ 화면의 ▶ 또는 ▶▶ 가 탭, ◀◀ 가 되돌리기입니다. 음악 앱을 같이 켜면 동작하지 않습니다.</p>
     <button class="cta" data-act="start">훈련 레이스 시작</button>
     <button class="ghost" data-act="demo">데모 · ${DEMO_SPEED}배속</button></div>
   ${!navigator.bluetooth ? `<div class="card"><div class="eyebrow">Heart rate</div><p class="mute small" style="margin-top:6px">이 휴대폰 브라우저는 심박계를 연결할 수 없습니다. 심박은 워치 화면으로 보고, 앱은 기록과 페이스 차이(DELTA)로 쓰세요.</p></div>` : `<div class="card"><div class="eyebrow">Heart rate</div>
@@ -286,6 +287,8 @@ function tick() {
   if (!S.session || !$('lDelta')) return;
   const el = elapsed(), l = IH.live(S.plan, S.session.splits, el), c = IH.COURSES[S.plan.courseId];
   const d = Math.sign(l.delta) * Math.round(Math.abs(l.delta)), seg = l.seg;
+  const rt = `${IH.fmtDelta(d)} · ${seg.label}`; // 워치 '지금 재생 중' 제목으로 DELTA 가 보인다
+  if (remoteAudio && rt !== remoteTitle && window.MediaMetadata) { remoteTitle = rt; navigator.mediaSession.metadata = new MediaMetadata({ title: rt, artist: '▶ 탭 · ◀◀ 되돌리기', album: 'IRON HEART' }); }
   $('lClock').textContent = IH.fmt(el);
   $('lDelta').textContent = IH.fmtDelta(d);
   $('lDelta').className = 'delta ' + (d > 0 ? 'behind' : d < 0 ? 'ahead' : '');
@@ -327,12 +330,33 @@ let wake = null;
 const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch { /* 미지원 브라우저는 화면 꺼짐을 막지 못한다 */ } };
 document.addEventListener('visibilitychange', () => { if (S.session && document.visibilityState === 'visible') keepAwake(); });
 
+// ---------- 워치 리모컨 (시험 기능) ----------
+// 무음 음원을 재생해 두면 애플워치 '지금 재생 중'·이어폰 버튼 입력이 이 페이지로 들어온다: 재생/일시정지/다음 = 탭, 이전 = 되돌리기.
+// 잠금 화면·워치에서 실제로 받는지는 OS 가 정한다 — 화면 탭이 항상 기본 수단.
+let remoteAudio = null, remoteTitle = '';
+function remoteOn() {
+  if (!navigator.mediaSession) return;
+  if (!remoteAudio) {
+    const n = 8000, b = new Uint8Array(44 + n).fill(128, 44), v = new DataView(b.buffer); // 1초짜리 무음 WAV
+    [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(([o, x]) => v.setUint32(o, x));
+    [[4, 36 + n], [16, 16], [24, n], [28, n], [40, n]].forEach(([o, x]) => v.setUint32(o, x, true));
+    [[20, 1], [22, 1], [32, 1], [34, 8]].forEach(([o, x]) => v.setUint16(o, x, true));
+    remoteAudio = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' })));
+    remoteAudio.loop = true;
+    for (const a of ['play', 'pause', 'nexttrack']) navigator.mediaSession.setActionHandler(a, () => { if (S.session) tap(); });
+    navigator.mediaSession.setActionHandler('previoustrack', () => { if (S.session?.splits.length) { S.session.splits.pop(); S.session.lastTap = 0; save(); tick(); } });
+  }
+  remoteAudio.play().catch(() => {}); // 재생은 사용자 동작(시작·탭) 안에서만 허용된다
+}
+function remoteOff() { remoteAudio?.pause(); remoteTitle = ''; }
+
 function start(speed) {
   if (S.session) return; // 진행 중인 레이스를 덮어쓰지 않는다
   S.session = { startMs: Date.now(), splits: [], speed, lastTap: 0, hr: [] };
-  S.tab = 'race'; lastIdx = -1; save(); keepAwake(); render();
+  S.tab = 'race'; lastIdx = -1; save(); keepAwake(); remoteOn(); render();
 }
 function tap() {
+  remoteOn(); // 새로고침 뒤에도 첫 탭에서 리모컨이 다시 켜진다
   const now = Date.now();
   if (now - S.session.lastTap < 1000) return; // 땀 묻은 손의 이중 탭 방지
   S.session.lastTap = now;
@@ -346,7 +370,7 @@ function finish() {
   const entry = { id: s.startMs, plan: JSON.parse(JSON.stringify(S.plan)), division: S.division, splits: s.splits, total: s.splits[15], demo: s.speed > 1, hr: s.hr };
   const peak = Math.max(0, ...s.hr.map(x => x[1]));
   if (!entry.demo && S.profile.maxHr && peak > S.profile.maxHr) S.profile.maxHr = peak; // 실측으로 개인 최대 심박 갱신
-  S.history.unshift(entry); S.session = null; S.tab = 'data'; S.view = entry.id;
+  S.history.unshift(entry); S.session = null; remoteOff(); S.tab = 'data'; S.view = entry.id;
   wake?.release?.(); save(); render();
 }
 
@@ -441,7 +465,7 @@ document.addEventListener('click', ev => {
   else if (act === 'hr') return connectHr();
   else if (act === 'install') { installEvt.prompt(); installEvt = null; }
   else if (act === 'undo') { S.session.splits.pop(); S.session.lastTap = 0; save(); return tick(); }
-  else if (act === 'abort') { if (!confirm('레이스를 중단할까요? 이번 기록은 저장되지 않습니다.')) return; S.session = null; wake?.release?.(); }
+  else if (act === 'abort') { if (!confirm('레이스를 중단할까요? 이번 기록은 저장되지 않습니다.')) return; S.session = null; remoteOff(); wake?.release?.(); }
   else if (act === 'course') { const prev = S.courseId; S.courseId = id; if (!replan()) { S.courseId = prev; return; } }
   else if (act === 'division') S.division = id;
   else if (act === 'stn') { const v = S.plan.stn[id] + +b.dataset.d; if (v < 30) return; S.plan.stn[id] = v; S.targetSec = IH.planTotal(S.plan); }
