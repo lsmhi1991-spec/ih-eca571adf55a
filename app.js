@@ -82,21 +82,21 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 const installHint = () => installEvt ? '<button class="ghost" data-act="install">홈 화면에 앱 설치</button>'
   : /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="mute small" style="margin-top:10px">아이폰: 사파리 아래쪽 공유 버튼 → "홈 화면에 추가"를 누르면 앱처럼 설치됩니다.</p>' : '';
 // 공개 주소용 임시 잠금. 코드는 브라우저에서만 확인하므로 강한 보안이 아니다 — 계정 기능이 생기면 서버 로그인으로 바꾼다.
-const GATE = '4e21e13d81ceb3773e6c4aa4aaaea34282e1a1f3dfad08e8068702ff74975891';
+const GATE = 'cce7b633151c3ee8ee70a6696350cedc14b1100c030fcb6f92e3aa48a110f037';
 async function unlock() {
   if (/^(localhost|127.0.0.1)$/.test(location.hostname) || localStorage.getItem('ih.gate') === GATE) return;
   $('nav').hidden = true;
   await new Promise(ok => {
-    $('app').innerHTML = `<div class="card" style="margin-top:28vh"><div class="brand">IRON HEART</div><p style="margin:10px 0">초대 코드를 입력하세요.</p>
-      <form id="gf"><input id="gc" type="text" inputmode="numeric" autocomplete="off" aria-label="초대 코드" style="width:100%;font-size:22px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text)">
+    $('app').innerHTML = `<div class="card" style="margin-top:28vh"><div class="brand">IRON HEART</div><p style="margin:10px 0">로그인하세요.</p>
+      <form id="gf"><input id="gu" type="text" autocapitalize="none" autocomplete="username" aria-label="아이디" placeholder="아이디" style="width:100%;font-size:20px;padding:12px;margin-bottom:8px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text)"><input id="gc" type="password" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호" style="width:100%;font-size:20px;padding:12px;margin-bottom:8px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text)">
       <p id="ge" class="behind small" role="alert"></p><button class="cta">입장</button></form></div>`;
     $('gf').onsubmit = async ev => {
       ev.preventDefault();
-      const v = $('gc').value.trim();
+      const v = $('gu').value.trim().toLowerCase() + ':' + $('gc').value;
       // http 주소에서는 crypto.subtle 이 없어 약한 해시로 대신 비교한다(어차피 6자리 코드 수준의 잠금)
       const h = crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, '0')).join('')
         : (() => { let x = 2166136261; for (const ch of v) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x.toString(16); })();
-      if (h === GATE || (!crypto.subtle && h === '1ccc234a')) { localStorage.setItem('ih.gate', GATE); ok(); } else $('ge').textContent = '코드가 맞지 않습니다.';
+      if (h === GATE || (!crypto.subtle && h === 'a74017fb')) { localStorage.setItem('ih.gate', GATE); ok(); } else $('ge').textContent = '아이디나 비밀번호가 맞지 않습니다.';
     };
   });
 }
