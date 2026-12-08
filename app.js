@@ -92,8 +92,11 @@ async function unlock() {
       <p id="ge" class="behind small" role="alert"></p><button class="cta">입장</button></form></div>`;
     $('gf').onsubmit = async ev => {
       ev.preventDefault();
-      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode($('gc').value.trim())))].map(b => b.toString(16).padStart(2, '0')).join('');
-      if (h === GATE) { localStorage.setItem('ih.gate', h); ok(); } else $('ge').textContent = '코드가 맞지 않습니다.';
+      const v = $('gc').value.trim();
+      // http 주소에서는 crypto.subtle 이 없어 약한 해시로 대신 비교한다(어차피 6자리 코드 수준의 잠금)
+      const h = crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, '0')).join('')
+        : (() => { let x = 2166136261; for (const ch of v) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x.toString(16); })();
+      if (h === GATE || (!crypto.subtle && h === '1ccc234a')) { localStorage.setItem('ih.gate', GATE); ok(); } else $('ge').textContent = '코드가 맞지 않습니다.';
     };
   });
 }
