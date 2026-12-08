@@ -333,8 +333,11 @@ document.addEventListener('visibilitychange', () => { if (S.session && document.
 // ---------- 워치 리모컨 (시험 기능) ----------
 // 무음 음원을 재생해 두면 애플워치 '지금 재생 중'·이어폰 버튼 입력이 이 페이지로 들어온다: 재생/일시정지/다음 = 탭, 이전 = 되돌리기.
 // 잠금 화면·워치에서 실제로 받는지는 OS 가 정한다 — 화면 탭이 항상 기본 수단.
-let remoteAudio = null, remoteTitle = '';
-function remoteOn() {
+let remoteAudio = null, remoteTitle = '', remoteUndoAt = 0;
+function remoteOn() { try { remoteStart(); } catch { /* 리모컨은 덤이다 — 실패해도 레이스 시작·탭을 막지 않는다 */ } }
+// 새로고침 뒤에는 재생이 꺼져 있다: 레이스 중 화면 아무 곳이나 건드리면(기록 없이) 리모컨이 다시 켜진다
+document.addEventListener('click', () => { if (S.session) remoteOn(); }, true);
+function remoteStart() {
   if (!navigator.mediaSession) return;
   if (!remoteAudio) {
     const n = 8000 * 30, b = new Uint8Array(44 + n).fill(128, 44), v = new DataView(b.buffer); // 30초 무음 WAV — 안드로이드 크롬은 5초 미만이면 워치·알림에 띄우지 않는다
@@ -345,8 +348,12 @@ function remoteOn() {
     remoteAudio.loop = true;
     // 아이폰은 재생 전에 등록한 버튼을 버린다는 보고가 있어, 실제로 재생이 시작될 때마다 다시 등록한다
     remoteAudio.addEventListener('playing', () => {
-      for (const a of ['play', 'pause', 'nexttrack']) navigator.mediaSession.setActionHandler(a, () => { if (S.session) tap(); });
-      navigator.mediaSession.setActionHandler('previoustrack', () => { if (S.session?.splits.length) { S.session.splits.pop(); S.session.lastTap = 0; save(); tick(); } remoteOn(); });
+      const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch { /* 이 버튼을 모르는 브라우저 */ } };
+      for (const a of ['play', 'pause', 'nexttrack']) on(a, () => { if (S.session) tap(); });
+      on('previoustrack', () => { // 한 번 눌렀는데 신호가 두 번 와도 한 구간만 되돌린다
+        if (S.session?.splits.length && Date.now() - remoteUndoAt > 1000) { remoteUndoAt = Date.now(); S.session.splits.pop(); S.session.lastTap = 0; save(); tick(); }
+        remoteOn();
+      });
       navigator.mediaSession.playbackState = 'playing'; remoteTitle = '';
     });
   }
