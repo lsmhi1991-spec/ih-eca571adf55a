@@ -258,11 +258,11 @@ function raceIdle() {
     <p class="mute small" style="margin-top:10px">공식 계측 매트가 아치에 있어서, 같은 지점에서 누르면 공식 기록과 같은 기준으로 비교됩니다.</p>
     <button class="cta" data-act="start">훈련 레이스 시작</button>
     <button class="ghost" data-act="demo">데모 · ${DEMO_SPEED}배속</button></div>
-  <div class="card"><div class="eyebrow">Heart rate</div>
+  ${!navigator.bluetooth ? `<div class="card"><div class="eyebrow">Heart rate</div><p class="mute small" style="margin-top:6px">이 휴대폰 브라우저는 심박계를 연결할 수 없습니다. 심박은 워치 화면으로 보고, 앱은 기록과 페이스 차이(DELTA)로 쓰세요.</p></div>` : `<div class="card"><div class="eyebrow">Heart rate</div>
     <p style="margin-top:6px">${hrLive() ? `<b class="lime">♥ ${esc(hrDev.name)} 연결됨</b>` : '심박계 미연결'}</p>
     ${hrDev.msg ? `<p class="behind small">${esc(hrDev.msg)}</p>` : ''}
     <p class="mute small" style="margin-top:6px">블루투스 가슴 스트랩이나 '심박 방송'을 켠 워치를 연결합니다. ${lthrOf() ? '' : 'PLAN 에서 최대 심박을 먼저 입력하세요.'}</p>
-    <button class="ghost" data-act="hr">심박계 연결</button></div>`;
+    <button class="ghost" data-act="hr">심박계 연결</button></div>`}`;
 }
 function liveShell() {
   return `<div class="live">
@@ -278,7 +278,7 @@ function liveShell() {
       <div class="kpi"><span class="eyebrow">Next</span><b id="lNext"></b></div></div>
     <div id="lTrack"></div>
     <button class="tap" id="lTap" data-act="tap"></button>
-    <div class="mini"><button data-act="undo" id="lUndo">되돌리기</button><button data-act="hr">심박계</button><button data-act="abort">중단</button></div>
+    <div class="mini"><button data-act="undo" id="lUndo">되돌리기</button>${navigator.bluetooth ? '<button data-act="hr">심박계</button>' : ''}<button data-act="abort">중단</button></div>
   </div>`;
 }
 let lastIdx = -1, lastGuide = null, lastSample = -1e9;
@@ -304,7 +304,7 @@ function tick() {
     if (g.state === 'ease' && lastGuide !== 'ease') navigator.vibrate?.([200, 100, 200]);
   } else {
     G.className = 'guide off';
-    G.textContent = hrDev.msg || (lthrOf() ? '심박계 미연결 — DELTA 만 표시 중' : 'PLAN 에서 최대 심박을 입력하면 PUSH·HOLD·EASE 가이드가 켜집니다');
+    G.textContent = hrDev.msg || (!navigator.bluetooth ? '심박은 워치로 확인 — 앱은 DELTA 표시 중' : lthrOf() ? '심박계 미연결 — DELTA 만 표시 중' : 'PLAN 에서 최대 심박을 입력하면 PUSH·HOLD·EASE 가이드가 켜집니다');
   }
   lastGuide = g ? g.state : null;
   if (hr && el - lastSample >= 5) { S.session.hr.push([Math.round(el), hr]); lastSample = el; if (S.session.hr.length % 12 === 0) save(); } // 약 1분마다 저장
