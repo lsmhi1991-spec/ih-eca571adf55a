@@ -256,7 +256,7 @@ function raceIdle() {
   <div class="card"><p>탭은 구간마다 두 번뿐입니다.</p>
     <p class="note small"><b>록스존 IN</b> — 런을 끝내고 IN 아치를 지날 때<br><b>록스존 OUT</b> — 스테이션을 끝내고 OUT 아치를 나갈 때</p>
     <p class="mute small" style="margin-top:10px">공식 계측 매트가 아치에 있어서, 같은 지점에서 누르면 공식 기록과 같은 기준으로 비교됩니다.</p>
-    <p class="mute small" style="margin-top:8px"><b>워치로 누르기(시험 기능)</b> — 레이스를 시작하면 애플워치 ‘지금 재생 중’ 화면의 ▶ 또는 ▶▶ 가 탭, ◀◀ 가 되돌리기입니다. 음악 앱을 같이 켜면 동작하지 않습니다.</p>
+    <p class="mute small" style="margin-top:8px"><b>워치로 누르기(시험 기능)</b> — 레이스를 시작하면 워치의 음악 조작 화면(애플워치 ‘지금 재생 중’, 갤럭시 워치 ‘미디어 컨트롤러’, 가민 ‘음악 조작’)이나 이어폰 버튼에서 ▶ 또는 ▶▶ 가 탭, ◀◀ 가 되돌리기입니다. 음악 앱을 같이 켜면 동작하지 않습니다.</p>
     <button class="cta" data-act="start">훈련 레이스 시작</button>
     <button class="ghost" data-act="demo">데모 · ${DEMO_SPEED}배속</button></div>
   ${!navigator.bluetooth ? `<div class="card"><div class="eyebrow">Heart rate</div><p class="mute small" style="margin-top:6px">이 휴대폰 브라우저는 심박계를 연결할 수 없습니다. 심박은 워치 화면으로 보고, 앱은 기록과 페이스 차이(DELTA)로 쓰세요.</p></div>` : `<div class="card"><div class="eyebrow">Heart rate</div>
